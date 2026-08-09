@@ -1140,6 +1140,60 @@ Este archivo es el checkpoint del proyecto. Antes de tocar algo, leer la secció
       ganó `id_empleado`/`personal(nombre)` en el `select` de `/panel`
       (`page.tsx`), que también empezó a traer la lista de `personal`
       completa (antes esa página no la necesitaba para nada).
+- [x] **Reservar varios servicios juntos en un solo turno** (ej. uñas +
+      pestañas): checkbox "Sumar a una reserva con otro servicio" en
+      cada `tarjeta-servicio.tsx` (oculto para servicios "por encargo"
+      — no tiene sentido combinarlos con turnos de horario fijo), una
+      barra flotante abajo con el conteo/total y "Reservar", que abre
+      un modal nuevo (`modal-reserva-combo.tsx`) en vez de reutilizar
+      `modal-reserva.tsx` — decisión deliberada para no arriesgar el
+      flujo de un solo servicio, que es el 100% del uso real hoy.
+      - **Los servicios arrancan todos a la MISMA hora**, no uno atrás
+        del otro — decisión del dueño tras proponer inicialmente un
+        modelo secuencial (horario de inicio único, cada servicio con
+        su propia duración/fin). Si dos servicios del combo requieren
+        la misma empleada (o comparten agenda porque el negocio no
+        tiene personal cargado), el chequeo de colisión de siempre los
+        rechaza solo — una persona no puede estar en dos lados a la
+        vez, y ese es el comportamiento correcto, no un bug.
+      - `citas_apartados` sigue siendo una fila por servicio (no se
+        tocó ese modelo — evita romper agenda/reportes/recibo
+        existentes) pero las filas de una misma reserva combinada
+        comparten `id_grupo_reserva uuid` nuevo (nullable, con índice
+        parcial). RPC nueva `crear_apartado_multiple` (mismo patrón de
+        seguridad que `crear_apartado`: valida cada servicio, resuelve
+        empleada por servicio igual que la Fase del selector real de
+        profesional, chequea colisión, prorratea el código
+        promocional sobre el precio combinado) crea todo el grupo de
+        forma atómica — si un servicio choca, no queda nada creado a
+        medias (confirmado verificando que un intento fallido no deja
+        ninguna fila huérfana).
+      - `gestion-agenda.tsx` agrupa las citas de un mismo
+        `id_grupo_reserva` en una sola tarjeta (`agruparCitas()`,
+        servicios listados, total combinado) con las acciones
+        —confirmar abono, cobrar y completar, cancelar— aplicadas a
+        **todas** las filas del grupo a la vez (`.update().in("id",
+        ids)` en vez de por fila). El cargo extra (ver entrada
+        anterior) se guarda en una sola fila del grupo para no
+        duplicarlo en el total.
+      - `/panel/recibo/[id]` detecta si la cita tiene
+        `id_grupo_reserva`: si lo tiene, trae todas las filas del
+        grupo y las muestra como líneas de un solo comprobante en vez
+        de uno por separado.
+      - **Bug real de accesibilidad encontrado de paso**: el input
+        `type="date"` del flujo "por encargo" (tanto en el modal nuevo
+        como en el ya existente) no tenía ningún label accesible —
+        axe-core lo marcó recién al auditar el modal combo, no antes,
+        porque ninguna pasada anterior había corrido axe con ese paso
+        específico abierto. Corregido con `aria-label` en los dos.
+      - Verificado en capas: la RPC directa por SQL (mismo horario con
+        dos empleadas distintas del combo → no choca; dos servicios
+        sin empleada asignada al mismo horario → choca y no deja filas
+        huérfanas) y de punta a punta con Playwright (selección de
+        servicios, modal combo, agenda agrupada, recibo combinado, y
+        regresión confirmada de que reservar un solo servicio sin
+        tocar ningún checkbox sigue funcionando exactamente igual que
+        antes). 0 violaciones axe-core en claro y oscuro tras el fix.
 
 ## Decisiones y trampas (leer antes de tocar auth o RPCs)
 
@@ -1875,6 +1929,11 @@ página al array `paginas`, actualizar el índice (página 2), la lista de
   `p_id_empleado uuid default null` — la colisión de horario se resuelve
   contra `servicios.ids_empleados`, no contra la vieja `servicios.
   id_empleado`, que quedó sin usar en este flujo pero no se borró),
+  `crear_apartado_multiple` (reserva de varios servicios juntos a la
+  misma hora — ver Progreso "Reservar varios servicios juntos en un
+  solo turno" —, recibe `p_items jsonb` con `[{id_servicio,
+  id_empleado}, ...]`, crea todas las filas de `citas_apartados` del
+  grupo de forma atómica bajo un `id_grupo_reserva` compartido),
   `slug_disponible`, `validar_codigo_promocional`,
   `usuario_disponible` (chequeo en vivo del nombre de usuario de login,
   mismo patrón que `slug_disponible`).
