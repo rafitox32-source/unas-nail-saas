@@ -6,10 +6,14 @@ export function TarjetaServicio({
   servicio,
   nombreEmpleado,
   onReservar,
+  seleccionado,
+  onAlternarSeleccion,
 }: {
   servicio: Servicio;
   nombreEmpleado?: string | null;
   onReservar: () => void;
+  seleccionado?: boolean;
+  onAlternarSeleccion?: () => void;
 }) {
   return (
     <div className="group flex flex-col overflow-hidden rounded-[20px] border border-borde bg-superficie shadow-[0_10px_30px_rgba(54,42,39,0.06)] transition-all hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(54,42,39,0.12)]">
@@ -73,6 +77,17 @@ export function TarjetaServicio({
         >
           Reservar
         </button>
+        {!servicio.es_por_encargo && onAlternarSeleccion && (
+          <label className="mt-2 flex items-center justify-center gap-1.5 text-xs text-texto-secundario">
+            <input
+              type="checkbox"
+              checked={seleccionado ?? false}
+              onChange={onAlternarSeleccion}
+              className="h-3.5 w-3.5 accent-rosado"
+            />
+            Sumar a una reserva con otro servicio
+          </label>
+        )}
       </div>
     </div>
   );

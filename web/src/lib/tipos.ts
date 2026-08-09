@@ -127,6 +127,7 @@ export interface CitaAgenda {
   notas_clienta: string | null;
   cargo_extra_monto: number | null;
   cargo_extra_descripcion: string | null;
+  id_grupo_reserva: string | null;
   clientas: { nombre_completo: string; telefono: string | null } | null;
   servicios: { nombre: string } | null;
   personal: { nombre: string } | null;
@@ -206,6 +207,7 @@ export interface ReciboDatos {
   metodo_pago: MetodoPago | null;
   cargo_extra_monto: number | null;
   cargo_extra_descripcion: string | null;
+  id_grupo_reserva: string | null;
   clientas: { nombre_completo: string; telefono: string | null } | null;
   servicios: { nombre: string } | null;
   usuarios_negocios: { nombre_negocio: string; telefono: string | null } | null;

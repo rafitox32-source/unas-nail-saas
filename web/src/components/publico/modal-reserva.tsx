@@ -405,6 +405,7 @@ export function ModalReserva({
                     <input
                       required
                       type="date"
+                      aria-label="Elegí la fecha de entrega"
                       min={hoyISO()}
                       value={fecha}
                       onChange={(e) => setFecha(e.target.value)}

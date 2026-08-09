@@ -13,6 +13,9 @@ const formateadorFecha = new Intl.DateTimeFormat("es-AR", {
   year: "numeric",
 });
 
+const COLUMNAS =
+  "id, fecha_hora_inicio, monto_total, monto_seña_pagado, metodo_pago, cargo_extra_monto, cargo_extra_descripcion, id_grupo_reserva, clientas(nombre_completo, telefono), servicios(nombre), usuarios_negocios(nombre_negocio, telefono)";
+
 export default async function PaginaRecibo({
   params,
 }: {
@@ -21,17 +24,32 @@ export default async function PaginaRecibo({
   const { id } = await params;
   const supabase = await crearClienteServidor();
 
-  const { data: cita } = await supabase
+  const { data: citaInicial } = await supabase
     .from("citas_apartados")
-    .select(
-      "id, fecha_hora_inicio, monto_total, monto_seña_pagado, metodo_pago, cargo_extra_monto, cargo_extra_descripcion, clientas(nombre_completo, telefono), servicios(nombre), usuarios_negocios(nombre_negocio, telefono)",
-    )
+    .select(COLUMNAS)
     .eq("id", id)
     .maybeSingle<ReciboDatos>();
 
-  if (!cita) notFound();
+  if (!citaInicial) notFound();
 
+  // Si esta cita es parte de una reserva combinada (varios servicios en el
+  // mismo turno), el recibo muestra todas las filas del grupo como líneas
+  // de un solo comprobante, no uno por separado.
+  let citas: ReciboDatos[] = [citaInicial];
+  if (citaInicial.id_grupo_reserva) {
+    const { data: grupo } = await supabase
+      .from("citas_apartados")
+      .select(COLUMNAS)
+      .eq("id_grupo_reserva", citaInicial.id_grupo_reserva)
+      .order("creado_en", { ascending: true })
+      .returns<ReciboDatos[]>();
+    if (grupo && grupo.length > 0) citas = grupo;
+  }
+
+  const cita = citas[0];
   const negocio = cita.usuarios_negocios;
+  const montoTotalGrupo = citas.reduce((suma, c) => suma + c.monto_total, 0);
+  const montoPagadoGrupo = citas.reduce((suma, c) => suma + c.monto_seña_pagado, 0);
   const enlaceWhatsapp = cita.clientas?.telefono
     ? `https://wa.me/${cita.clientas.telefono.replace(/\D/g, "")}?text=${encodeURIComponent(
         `Hola ${cita.clientas.nombre_completo}! Te paso el recibo de tu visita a ${negocio?.nombre_negocio ?? ""}.`,
@@ -66,24 +84,30 @@ export default async function PaginaRecibo({
         </div>
 
         <div className="mt-6 border-t border-dashed border-borde pt-6">
-          <div className="flex items-start justify-between gap-3 text-sm">
-            <span className="text-texto-primario">{cita.servicios?.nombre}</span>
-            <span className="shrink-0 text-texto-primario">
-              {formateadorPrecio.format(cita.monto_total - (cita.cargo_extra_monto ?? 0))}
-            </span>
-          </div>
-          {cita.cargo_extra_monto && cita.cargo_extra_monto > 0 && (
-            <div className="mt-2 flex items-start justify-between gap-3 text-sm">
-              <span className="text-texto-primario">{cita.cargo_extra_descripcion}</span>
-              <span className="shrink-0 text-texto-primario">
-                {formateadorPrecio.format(cita.cargo_extra_monto)}
-              </span>
+          {citas.map((c) => (
+            <div key={c.id}>
+              <div className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 truncate text-texto-primario">{c.servicios?.nombre}</span>
+                <span className="shrink-0 text-texto-primario">
+                  {formateadorPrecio.format(c.monto_total - (c.cargo_extra_monto ?? 0))}
+                </span>
+              </div>
+              {c.cargo_extra_monto && c.cargo_extra_monto > 0 && (
+                <div className="mt-2 flex items-start justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate text-texto-primario">
+                    {c.cargo_extra_descripcion}
+                  </span>
+                  <span className="shrink-0 text-texto-primario">
+                    {formateadorPrecio.format(c.cargo_extra_monto)}
+                  </span>
+                </div>
+              )}
             </div>
-          )}
+          ))}
           <div className="mt-3 flex items-center justify-between gap-3 border-t border-borde pt-3 font-semibold">
             <span className="text-texto-primario">Total pagado</span>
             <span className="shrink-0 text-dorado">
-              {formateadorPrecio.format(cita.monto_seña_pagado)}
+              {formateadorPrecio.format(montoPagadoGrupo)}
             </span>
           </div>
           {cita.metodo_pago && (
@@ -99,7 +123,7 @@ export default async function PaginaRecibo({
 
         <p className="mt-6 flex items-center justify-center gap-1.5 rounded-full bg-exito-suave py-2 text-center text-xs font-semibold text-exito">
           <CheckCircle2 className="h-4 w-4" />
-          Pagado en su totalidad
+          {montoPagadoGrupo >= montoTotalGrupo ? "Pagado en su totalidad" : "Pago parcial"}
         </p>
 
         <p className="mt-8 text-center text-xs text-texto-secundario">

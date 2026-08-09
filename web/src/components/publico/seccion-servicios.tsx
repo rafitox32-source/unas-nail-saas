@@ -6,6 +6,8 @@ import { IconoPosteBarbero } from "@/components/iconos-barberia";
 import { IconoDiente } from "@/components/icono-diente";
 import { TarjetaServicio } from "@/components/publico/tarjeta-servicio";
 import { ModalReserva } from "@/components/publico/modal-reserva";
+import { ModalReservaCombo } from "@/components/publico/modal-reserva-combo";
+import { formateadorPrecio } from "@/lib/formato";
 import type { Servicio, Personal, CategoriaServicio } from "@/lib/tipos";
 
 const ORDEN_CATEGORIAS: CategoriaServicio[] = [
@@ -57,11 +59,22 @@ export function SeccionServicios({
   politicaCancelacion: string | null;
 }) {
   const [servicioSeleccionado, setServicioSeleccionado] = useState<Servicio | null>(null);
+  const [idsCombo, setIdsCombo] = useState<string[]>([]);
+  const [comboAbierto, setComboAbierto] = useState(false);
 
   function nombreDe(idsEmpleados: string[]) {
     if (idsEmpleados.length !== 1) return null;
     return personal.find((p) => p.id === idsEmpleados[0])?.nombre ?? null;
   }
+
+  function alternarCombo(idServicio: string) {
+    setIdsCombo((actual) =>
+      actual.includes(idServicio) ? actual.filter((id) => id !== idServicio) : [...actual, idServicio],
+    );
+  }
+
+  const serviciosCombo = servicios.filter((s) => idsCombo.includes(s.id));
+  const totalCombo = serviciosCombo.reduce((suma, s) => suma + s.precio, 0);
 
   const categoriasPresentes = ORDEN_CATEGORIAS.filter((cat) =>
     servicios.some((s) => s.categoria === cat),
@@ -79,6 +92,8 @@ export function SeccionServicios({
             servicio={servicio}
             nombreEmpleado={nombreDe(servicio.ids_empleados)}
             onReservar={() => setServicioSeleccionado(servicio)}
+            seleccionado={idsCombo.includes(servicio.id)}
+            onAlternarSeleccion={() => alternarCombo(servicio.id)}
           />
         ))}
       </div>
@@ -122,6 +137,56 @@ export function SeccionServicios({
           urlWhatsapp={urlWhatsapp}
           politicaCancelacion={politicaCancelacion}
           alCerrar={() => setServicioSeleccionado(null)}
+        />
+      )}
+
+      {idsCombo.length > 0 && !comboAbierto && (
+        <div className="animar-aparecer fixed inset-x-0 bottom-0 z-[90] flex items-center justify-between gap-3 border-t border-borde bg-superficie px-5 py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-texto-primario">
+              {idsCombo.length} servicio{idsCombo.length === 1 ? "" : "s"} seleccionado
+              {idsCombo.length === 1 ? "" : "s"}
+            </p>
+            <p className="text-xs text-texto-secundario">{formateadorPrecio.format(totalCombo)}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIdsCombo([])}
+              className="text-xs font-semibold text-texto-secundario"
+            >
+              Quitar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (serviciosCombo.length === 1) {
+                  setServicioSeleccionado(serviciosCombo[0]);
+                  setIdsCombo([]);
+                } else {
+                  setComboAbierto(true);
+                }
+              }}
+              className="rounded-full bg-rosado px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-[0_6px_16px_rgba(147,80,96,0.4)]"
+            >
+              Reservar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {comboAbierto && serviciosCombo.length > 1 && (
+        <ModalReservaCombo
+          servicios={serviciosCombo}
+          personal={personal}
+          idNegocio={idNegocio}
+          nombreNegocio={nombreNegocio}
+          urlWhatsapp={urlWhatsapp}
+          politicaCancelacion={politicaCancelacion}
+          alCerrar={() => {
+            setComboAbierto(false);
+            setIdsCombo([]);
+          }}
         />
       )}
     </section>
