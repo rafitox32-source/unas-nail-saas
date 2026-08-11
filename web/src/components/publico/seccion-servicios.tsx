@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, Scissors, Eye, Shirt, CakeSlice } from "lucide-react";
+import { Sparkles, Scissors, Eye, Shirt, CakeSlice, ImagePlus, Wand2 } from "lucide-react";
 import { IconoPosteBarbero } from "@/components/iconos-barberia";
 import { IconoDiente } from "@/components/icono-diente";
 import { TarjetaServicio } from "@/components/publico/tarjeta-servicio";
 import { ModalReserva } from "@/components/publico/modal-reserva";
 import { ModalReservaCombo } from "@/components/publico/modal-reserva-combo";
+import { ModalCotizarDiseno } from "@/components/publico/modal-cotizar-diseno";
 import { formateadorPrecio } from "@/lib/formato";
 import type { Servicio, Personal, CategoriaServicio } from "@/lib/tipos";
+
 
 const ORDEN_CATEGORIAS: CategoriaServicio[] = [
   "cabello",
@@ -61,6 +63,7 @@ export function SeccionServicios({
   const [servicioSeleccionado, setServicioSeleccionado] = useState<Servicio | null>(null);
   const [idsCombo, setIdsCombo] = useState<string[]>([]);
   const [comboAbierto, setComboAbierto] = useState(false);
+  const [cotizarAbierto, setCotizarAbierto] = useState(false);
 
   function nombreDe(idsEmpleados: string[]) {
     if (idsEmpleados.length !== 1) return null;
@@ -128,6 +131,47 @@ export function SeccionServicios({
         grilla(servicios)
       )}
 
+      {/* Banner / Card para cotizar diseño personalizado si no ven lo que buscan */}
+      <div className="mt-14 overflow-hidden rounded-3xl border border-rosado/30 bg-gradient-to-br from-rosado-suave/60 via-superficie to-fondo p-6 shadow-sm sm:p-8">
+        <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-rosado text-white shadow-[0_4px_14px_rgba(147,80,96,0.35)]">
+              <ImagePlus className="h-7 w-7" />
+            </div>
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-rosado-suave px-2.5 py-0.5 text-[11px] font-semibold text-rosado-texto">
+                <Wand2 className="h-3 w-3" />
+                ¿Tenés tu propio diseño en mente?
+              </div>
+              <h3 className="font-titulo mt-1 text-xl font-semibold text-texto-primario sm:text-2xl">
+                Cotizá tu diseño personalizado
+              </h3>
+              <p className="mt-1 max-w-lg text-xs text-texto-secundario sm:text-sm">
+                Subí tu foto de referencia de Instagram, Pinterest o tu galería y te pasamos el presupuesto exacto antes de tu cita.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCotizarAbierto(true)}
+            className="flex shrink-0 items-center gap-2 rounded-full bg-rosado px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-white shadow-[0_6px_16px_rgba(147,80,96,0.35)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(147,80,96,0.45)]"
+          >
+            <Sparkles className="h-4 w-4" />
+            Cotizar mi diseño ✨
+          </button>
+        </div>
+      </div>
+
+      {cotizarAbierto && (
+        <ModalCotizarDiseno
+          idNegocio={idNegocio}
+          nombreNegocio={nombreNegocio}
+          urlWhatsappNegocio={urlWhatsapp}
+          alCerrar={() => setCotizarAbierto(false)}
+        />
+      )}
+
       {servicioSeleccionado && (
         <ModalReserva
           servicio={servicioSeleccionado}
@@ -191,4 +235,5 @@ export function SeccionServicios({
       )}
     </section>
   );
+
 }

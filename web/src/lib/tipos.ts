@@ -250,3 +250,29 @@ export interface TurnoFila {
   estado: EstadoTurnoFila;
   creado_en: string;
 }
+
+export type EstadoCotizacion = "pendiente" | "cotizada" | "agendada" | "rechazada";
+
+export type LargoUnas = "natural" | "cortas" | "medianas" | "largas" | "xl";
+
+export interface CotizacionDiseno {
+  id: string;
+  id_negocio: string;
+  nombre_clienta: string;
+  telefono_clienta: string;
+  url_foto_referencia: string;
+  ruta_archivo: string | null;
+  largo_unas: string | null;
+  tecnica_sugerida: string | null;
+  detalles_diseno: string | null;
+  fecha_deseada: string | null;
+  estado: EstadoCotizacion;
+  precio_estimado: number | null;
+  duracion_estimada_minutos: number | null;
+  monto_seña_sugerido: number | null;
+  notas_negocio: string | null;
+  respondido_en: string | null;
+  creado_en: string;
+  actualizado_en: string;
+}
+

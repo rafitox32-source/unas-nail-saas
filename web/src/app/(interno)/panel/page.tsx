@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, CalendarClock, PackageOpen, ExternalLink, ShieldCheck } from "lucide-react";
+import { Users, CalendarClock, PackageOpen, ExternalLink, ShieldCheck, Palette } from "lucide-react";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { ConfiguracionNegocio } from "@/components/interno/configuracion-negocio";
 import { ReportesIngresos } from "@/components/interno/reportes-ingresos";
@@ -37,6 +37,7 @@ export default async function PaginaPanel() {
   const [
     { count: totalClientas },
     { count: proximasCitas },
+    { count: cotizacionesPendientes },
     { data: insumos },
     { data: citasCompletadas },
     { data: personal },
@@ -46,6 +47,11 @@ export default async function PaginaPanel() {
       .from("citas_apartados")
       .select("id", { count: "exact", head: true })
       .in("estado_cita", ["pendiente_seña", "confirmada"]),
+    supabase
+      .from("cotizaciones_diseno")
+      .select("id", { count: "exact", head: true })
+      .eq("id_negocio", usuario!.id)
+      .eq("estado", "pendiente"),
     supabase.from("inventario").select("cantidad_actual, cantidad_minima_alerta"),
     supabase
       .from("citas_apartados")
@@ -63,13 +69,20 @@ export default async function PaginaPanel() {
     insumos?.filter((i) => i.cantidad_actual <= i.cantidad_minima_alerta).length ?? 0;
 
   const estadisticas = [
-    { etiqueta: "Clientas", valor: totalClientas ?? 0, icono: Users, href: "/panel/clientas" },
+    {
+      etiqueta: "Cotizaciones",
+      valor: cotizacionesPendientes ?? 0,
+      icono: Palette,
+      href: "/panel/cotizaciones",
+      alerta: (cotizacionesPendientes ?? 0) > 0,
+    },
     {
       etiqueta: "Próximas citas",
       valor: proximasCitas ?? 0,
       icono: CalendarClock,
       href: "/panel/agenda",
     },
+    { etiqueta: "Clientas", valor: totalClientas ?? 0, icono: Users, href: "/panel/clientas" },
     {
       etiqueta: "Para reponer",
       valor: insumosBajos,
@@ -91,7 +104,7 @@ export default async function PaginaPanel() {
 
         <BotonInstalarApp />
 
-        <div className="mt-6 grid grid-cols-3 gap-3">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {estadisticas.map((stat) => {
             const Icono = stat.icono;
             return (

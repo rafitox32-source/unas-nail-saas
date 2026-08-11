@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Home, Sparkles, Calendar, Users, Package, Tag } from "lucide-react";
+import { Home, Sparkles, Calendar, Users, Package, Tag, Palette } from "lucide-react";
 import { BotonCerrarSesion } from "@/components/interno/cerrar-sesion";
 import { ToggleTema } from "@/components/interno/toggle-tema";
 import { ToggleNotificaciones } from "@/components/interno/toggle-notificaciones";
@@ -11,6 +11,7 @@ import { BotonAyuda } from "@/components/interno/boton-ayuda";
 
 const enlaces = [
   { etiqueta: "Inicio", href: "/panel", icono: Home },
+  { etiqueta: "Cotizaciones", href: "/panel/cotizaciones", icono: Palette },
   { etiqueta: "Servicios", href: "/panel/servicios", icono: Sparkles },
   { etiqueta: "Agenda", href: "/panel/agenda", icono: Calendar },
   { etiqueta: "Clientas", href: "/panel/clientas", icono: Users },

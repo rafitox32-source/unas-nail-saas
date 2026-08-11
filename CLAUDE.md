@@ -1194,6 +1194,27 @@ Este archivo es el checkpoint del proyecto. Antes de tocar algo, leer la secció
         regresión confirmada de que reservar un solo servicio sin
         tocar ningún checkbox sigue funcionando exactamente igual que
         antes). 0 violaciones axe-core en claro y oscuro tras el fix.
+- [x] **Cotización de diseños personalizados desde el QR**: cuando una
+      clienta entra a la carta pública vía QR y no ve un diseño que le
+      guste, puede presionar "Cotizar mi diseño ✨" en la sección de
+      servicios para subir su propia foto de referencia (de Pinterest,
+      Instagram o su galería), elegir largo de uña (Natural a Extra XL),
+      técnica sugerida (Soft Gel, Acrílicas, Semipermanente, Polygel, etc.)
+      y notas especiales.
+      - **Flujo público**: `modal-cotizar-diseno.tsx` con subida de imagen,
+        vista previa instantánea, validación y confirmación que genera un
+        link directo de WhatsApp para avisar al salón.
+      - **Backend & Storage**: `api/cotizaciones/crear/route.ts` sube la
+        foto a `fotos-galeria/{id_negocio}/cotizaciones/`, registra la fila
+        en `cotizaciones_diseno` y dispara notificación push a la dueña si
+        está suscrita.
+      - **Back-office**: pantalla `/panel/cotizaciones`
+        (`gestion-cotizaciones.tsx`) con filtros (Pendientes, Cotizadas,
+        Agendadas, Todas), visor Lightbox para ampliar la foto y revisar
+        detalles del nail art, formulario para fijar precio, duración y
+        abono, y botón para enviar el presupuesto formal por WhatsApp con 1
+        solo click. Métrica de cotizaciones pendientes integrada en el
+        dashboard de `/panel` e ítem nuevo en la barra de navegación.
 
 ## Decisiones y trampas (leer antes de tocar auth o RPCs)
 
