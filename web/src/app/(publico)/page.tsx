@@ -40,11 +40,11 @@ export default function PaginaInicio() {
             <a href="#como-funciona" className="transition-colors hover:text-rosado-texto">
               Cómo funciona
             </a>
+            <a href="#precios" className="transition-colors hover:text-rosado-texto">
+              Precios
+            </a>
             <a href="#demo" className="transition-colors hover:text-rosado-texto">
               Demo en vivo
-            </a>
-            <a href="#beneficios" className="transition-colors hover:text-rosado-texto">
-              Beneficios
             </a>
           </nav>
 
@@ -325,7 +325,125 @@ export default function PaginaInicio() {
           </div>
         </section>
 
-        {/* 6. Banner Final CTA */}
+        {/* 6. Sección de Precios e Inversión */}
+        <section id="precios" className="border-t border-borde bg-superficie px-6 py-20 sm:py-28">
+          <div className="mx-auto max-w-5xl">
+            <div className="text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-dorado-suave px-3.5 py-1 text-xs font-semibold text-dorado">
+                <Sparkles className="h-3.5 w-3.5" />
+                Inversión Transparente y Accesible
+              </span>
+              <h2 className="font-titulo mt-3 text-3xl font-semibold text-texto-primario sm:text-4xl">
+                Sin mensualidades abusivas ni comisiones por cita
+              </h2>
+              <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-texto-secundario sm:text-base">
+                Digitalizá tu salón para siempre con un único pago inicial y mantené tu plataforma en la nube
+                con un costo anual accesible.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-3xl border-2 border-rosado/40 bg-fondo shadow-xl">
+              {/* Encabezado de la tarjeta */}
+              <div className="bg-gradient-to-r from-rosado/10 via-dorado-suave/30 to-rosado-suave/40 px-8 py-8 text-center sm:px-12 sm:py-10">
+                <span className="inline-block rounded-full bg-rosado px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-xs">
+                  💎 Licencia Profesional Completa
+                </span>
+
+                <div className="mt-6 flex flex-col items-center justify-center gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+                  <span className="font-titulo text-5xl font-bold tracking-tight text-texto-primario sm:text-6xl">
+                    S/ 100
+                  </span>
+                  <span className="text-sm font-semibold uppercase tracking-wider text-rosado-texto">
+                    Pago Único Permanente
+                  </span>
+                </div>
+
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-dorado/30 bg-superficie/90 px-4 py-1.5 text-xs font-medium text-texto-primario shadow-xs">
+                  <Clock className="h-3.5 w-3.5 text-dorado" />
+                  <span>
+                    + solo <strong>S/ 50 al año</strong> de mantenimiento de servidor y soporte técnico
+                  </span>
+                </div>
+              </div>
+
+              {/* Lista de beneficios incluidos */}
+              <div className="px-8 py-8 sm:px-12 sm:py-10">
+                <p className="text-xs font-semibold uppercase tracking-wider text-texto-secundario">
+                  Todo lo que incluye tu plataforma:
+                </p>
+
+                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Carta Digital con Código QR</strong> personalizado con tu marca y colores.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Cotizador de Diseños (Nail Art)</strong> con subida de fotos y presupuesto a WhatsApp.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Reservas online 24/7</strong> sin límite de citas ni comisiones por reserva.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Cobro de Abonos</strong> con Yape, Plin y Efectivo para asegurar turnos.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Agenda multi-personal</strong> para todas tus especialistas y colaboradoras.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Precios fijos y opción &ldquo;Desde&rdquo;</strong> para trabajos variables.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Programa de lealtad</strong> (visitas acumuladas) y cupones de descuento.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-exito" />
+                    <span className="text-xs text-texto-primario sm:text-sm">
+                      <strong>Mantenimiento anual (S/ 50/año)</strong>: hosting rápido en la nube, copias de seguridad y soporte.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex flex-col items-center justify-center gap-3 border-t border-borde pt-6 sm:flex-row">
+                  <Link
+                    href="/registro"
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-rosado px-8 py-4 text-xs font-bold uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(147,80,96,0.35)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(147,80,96,0.45)] sm:w-auto"
+                  >
+                    Comenzar con mi salón 🚀
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/ingresar"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-borde bg-superficie px-7 py-4 text-xs font-semibold uppercase tracking-wider text-texto-primario shadow-xs transition-all hover:border-rosado hover:bg-rosado-suave/30 sm:w-auto"
+                  >
+                    Ya tengo cuenta · Iniciar sesión
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Banner Final CTA */}
         <section className="px-6 py-20 sm:py-24">
           <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl bg-gradient-to-r from-rosado to-[#b36375] px-8 py-14 text-center text-white shadow-xl sm:px-16">
             <h2 className="font-titulo text-3xl font-bold leading-tight sm:text-4xl">
