@@ -34,7 +34,7 @@ async function obtenerNegocio(slug: string) {
 
   const { data: servicios } = await supabase
     .from("servicios")
-    .select("id, nombre, descripcion, precio, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo")
+    .select("id, nombre, descripcion, precio, precio_desde, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo")
     .eq("id_negocio", negocio.id)
     .eq("activo", true)
     .order("precio", { ascending: true })

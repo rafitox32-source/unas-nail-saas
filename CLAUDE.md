@@ -1215,6 +1215,17 @@ Este archivo es el checkpoint del proyecto. Antes de tocar algo, leer la secció
         abono, y botón para enviar el presupuesto formal por WhatsApp con 1
         solo click. Métrica de cotizaciones pendientes integrada en el
         dashboard de `/panel` e ítem nuevo en la barra de navegación.
+- [x] **Opción de precio inicial variable ("Desde S/ X") en servicios**:
+      permite que los servicios cuyo costo final depende del diseño, largo,
+      decoración o cabello puedan mostrarse como precio inicial variable.
+      - **Base de datos**: columna `precio_desde boolean not null default false`
+        en `servicios` (`supabase/precio_desde_servicios.sql`).
+      - **Formulario de servicios (`gestion-servicios.tsx`)**: casilla
+        "Es precio inicial (mostrar como Desde S/ ...)" para activar con 1
+        click al crear o editar cualquier servicio.
+      - **Carta pública y modales**: `tarjeta-servicio.tsx` muestra la
+        etiqueta estilizada `DESDE S/ XX.00`, y tanto `modal-reserva.tsx`
+        como `modal-reserva-combo.tsx` respetan el indicador.
 
 ## Decisiones y trampas (leer antes de tocar auth o RPCs)
 

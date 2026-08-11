@@ -296,7 +296,13 @@ export function ModalReserva({
                 <h3 className="truncate font-titulo text-xl font-semibold text-texto-primario">
                   {servicio.nombre}
                 </h3>
-                <p className="text-sm text-texto-secundario">{nombreNegocio}</p>
+                <p className="text-sm text-texto-secundario">
+                  {nombreNegocio} ·{" "}
+                  <span className="font-semibold text-texto-primario">
+                    {servicio.precio_desde ? "Desde " : ""}
+                    {formateadorPrecio.format(servicio.precio)}
+                  </span>
+                </p>
               </div>
               <button
                 type="button"

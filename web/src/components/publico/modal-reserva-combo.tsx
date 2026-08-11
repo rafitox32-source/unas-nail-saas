@@ -320,6 +320,7 @@ export function ModalReservaCombo({
                 </h3>
                 <p className="truncate text-sm text-texto-secundario">{listaServicios}</p>
                 <p className="mt-0.5 text-sm font-semibold text-rosado-texto">
+                  {servicios.some((s) => s.precio_desde) ? "Desde " : ""}
                   {formateadorPrecio.format(precioTotal)}
                 </p>
               </div>

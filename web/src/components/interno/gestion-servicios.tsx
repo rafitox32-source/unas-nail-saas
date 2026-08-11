@@ -10,6 +10,7 @@ interface ValoresFormulario {
   nombre: string;
   descripcion: string;
   precio: string;
+  precio_desde: boolean;
   duracion_minutos: string;
   monto_seña: string;
   categoria: CategoriaServicio;
@@ -49,7 +50,7 @@ function categoriaSugerida(tipoNegocio: TipoNegocio): CategoriaServicio {
 }
 
 const columnas =
-  "id, nombre, descripcion, precio, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo, activo";
+  "id, nombre, descripcion, precio, precio_desde, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo, activo";
 
 export function GestionServicios({
   idNegocio,
@@ -66,6 +67,7 @@ export function GestionServicios({
     nombre: "",
     descripcion: "",
     precio: "",
+    precio_desde: false,
     duracion_minutos: "",
     monto_seña: "",
     categoria: categoriaSugerida(tipoNegocio),
@@ -96,6 +98,7 @@ export function GestionServicios({
       nombre: servicio.nombre,
       descripcion: servicio.descripcion ?? "",
       precio: String(servicio.precio),
+      precio_desde: servicio.precio_desde ?? false,
       duracion_minutos: String(servicio.duracion_minutos),
       monto_seña: String(servicio.monto_seña),
       categoria: servicio.categoria,
@@ -139,6 +142,7 @@ export function GestionServicios({
       nombre: valores.nombre,
       descripcion: valores.descripcion || null,
       precio: Number(valores.precio),
+      precio_desde: valores.precio_desde,
       duracion_minutos: Number(valores.duracion_minutos),
       monto_seña: Number(valores.monto_seña || 0),
       categoria: valores.categoria,
@@ -333,6 +337,18 @@ export function GestionServicios({
               />
             </label>
           </div>
+
+          <label className="flex items-center gap-2 text-xs font-medium text-texto-secundario cursor-pointer">
+            <input
+              type="checkbox"
+              checked={valores.precio_desde}
+              onChange={(e) => setValores({ ...valores, precio_desde: e.target.checked })}
+              className="h-4 w-4 accent-rosado rounded"
+            />
+            <span>
+              Es precio inicial (mostrar como <strong className="text-texto-primario">&ldquo;Desde {valores.precio ? formateadorPrecio.format(Number(valores.precio) || 0) : "S/ ..."}&rdquo;</strong>)
+            </span>
+          </label>
           <div className="flex gap-3">
             <label className="flex-1 text-sm text-texto-secundario">
               Categoría
@@ -475,6 +491,7 @@ export function GestionServicios({
                   )}
                 </p>
                 <p className="text-sm text-texto-secundario">
+                  {servicio.precio_desde ? "Desde " : ""}
                   {formateadorPrecio.format(servicio.precio)}
                   {!servicio.es_por_encargo && ` · ${servicio.duracion_minutos} min`}
                   {servicio.monto_seña > 0 && ` · Abono ${formateadorPrecio.format(servicio.monto_seña)}`}

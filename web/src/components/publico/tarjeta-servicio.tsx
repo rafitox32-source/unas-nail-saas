@@ -54,6 +54,11 @@ export function TarjetaServicio({
         )}
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-xl font-semibold text-texto-primario">
+            {servicio.precio_desde && (
+              <span className="mr-1 text-xs font-normal uppercase tracking-wider text-texto-secundario">
+                Desde
+              </span>
+            )}
             {formateadorPrecio.format(servicio.precio)}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-xs text-texto-secundario">

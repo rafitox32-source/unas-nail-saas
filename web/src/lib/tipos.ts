@@ -79,6 +79,7 @@ export interface Servicio {
   nombre: string;
   descripcion: string | null;
   precio: number;
+  precio_desde?: boolean;
   duracion_minutos: number;
   monto_seña: number;
   categoria: CategoriaServicio;
