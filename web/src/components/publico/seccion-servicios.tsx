@@ -109,8 +109,40 @@ export function SeccionServicios({
         Nuestros servicios
       </h2>
 
+      {/* Banner / Card destacada para cotizar diseño personalizado al inicio */}
+      <div id="cotizar-diseno" className="mt-8 overflow-hidden rounded-3xl border border-rosado/40 bg-gradient-to-br from-rosado-suave/80 via-superficie to-fondo p-6 shadow-md transition-all sm:p-8">
+        <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-rosado text-white shadow-[0_4px_14px_rgba(147,80,96,0.35)]">
+              <ImagePlus className="h-7 w-7" />
+            </div>
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-rosado-suave px-3 py-0.5 text-xs font-semibold text-rosado-texto">
+                <Wand2 className="h-3.5 w-3.5" />
+                ¿Tenés tu propio diseño en mente?
+              </div>
+              <h3 className="font-titulo mt-1.5 text-xl font-semibold text-texto-primario sm:text-2xl">
+                Cotizá tu diseño personalizado
+              </h3>
+              <p className="mt-1 max-w-lg text-xs text-texto-secundario sm:text-sm">
+                Subí tu foto de referencia de Instagram, Pinterest o tu galería y te pasamos el presupuesto exacto al instante.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCotizarAbierto(true)}
+            className="flex shrink-0 items-center gap-2 rounded-full bg-rosado px-7 py-3.5 text-xs font-semibold uppercase tracking-wider text-white shadow-[0_6px_16px_rgba(147,80,96,0.35)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(147,80,96,0.45)]"
+          >
+            <Sparkles className="h-4 w-4" />
+            Cotizar mi diseño ✨
+          </button>
+        </div>
+      </div>
+
       {servicios.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center gap-2 text-center">
+        <div className="mt-12 flex flex-col items-center gap-2 text-center">
           <Sparkles className="h-7 w-7 text-texto-secundario" strokeWidth={1.5} />
           <p className="text-sm text-texto-secundario">Todavía no hay servicios cargados.</p>
         </div>
@@ -130,38 +162,6 @@ export function SeccionServicios({
       ) : (
         grilla(servicios)
       )}
-
-      {/* Banner / Card para cotizar diseño personalizado si no ven lo que buscan */}
-      <div className="mt-14 overflow-hidden rounded-3xl border border-rosado/30 bg-gradient-to-br from-rosado-suave/60 via-superficie to-fondo p-6 shadow-sm sm:p-8">
-        <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-rosado text-white shadow-[0_4px_14px_rgba(147,80,96,0.35)]">
-              <ImagePlus className="h-7 w-7" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-rosado-suave px-2.5 py-0.5 text-[11px] font-semibold text-rosado-texto">
-                <Wand2 className="h-3 w-3" />
-                ¿Tenés tu propio diseño en mente?
-              </div>
-              <h3 className="font-titulo mt-1 text-xl font-semibold text-texto-primario sm:text-2xl">
-                Cotizá tu diseño personalizado
-              </h3>
-              <p className="mt-1 max-w-lg text-xs text-texto-secundario sm:text-sm">
-                Subí tu foto de referencia de Instagram, Pinterest o tu galería y te pasamos el presupuesto exacto antes de tu cita.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setCotizarAbierto(true)}
-            className="flex shrink-0 items-center gap-2 rounded-full bg-rosado px-6 py-3.5 text-xs font-semibold uppercase tracking-wider text-white shadow-[0_6px_16px_rgba(147,80,96,0.35)] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(147,80,96,0.45)]"
-          >
-            <Sparkles className="h-4 w-4" />
-            Cotizar mi diseño ✨
-          </button>
-        </div>
-      </div>
 
       {cotizarAbierto && (
         <ModalCotizarDiseno

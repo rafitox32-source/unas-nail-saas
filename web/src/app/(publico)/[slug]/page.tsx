@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Phone, MessageCircle, Music2, Image as ImageIcon, Users } from "lucide-react";
+import { Phone, MessageCircle, Music2, Image as ImageIcon, Users, Sparkles } from "lucide-react";
 import { IconoMarca } from "@/components/icono-marca";
 import { IconoPosteBarbero, IconoBigote } from "@/components/iconos-barberia";
 import { IconoInstagram, IconoFacebook } from "@/components/iconos-redes";
@@ -171,6 +171,15 @@ export default async function PaginaNegocio({
             >
               Ver servicios
             </a>
+            {!esBarberia && (
+              <a
+                href="#cotizar-diseno"
+                className="flex items-center gap-1.5 rounded-full border border-rosado px-7 py-3.5 text-sm font-semibold uppercase tracking-wide text-rosado-texto shadow-xs transition-transform hover:-translate-y-0.5"
+              >
+                <Sparkles className="h-4 w-4" />
+                Cotizá tu diseño
+              </a>
+            )}
             {esBarberia && (
               <Link
                 href={`/${slug}/fila`}
