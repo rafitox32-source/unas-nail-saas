@@ -32,13 +32,25 @@ async function obtenerNegocio(slug: string) {
 
   if (!negocio) return null;
 
-  const { data: servicios } = await supabase
+  let { data: servicios, error: errorServicios } = await supabase
     .from("servicios")
     .select("id, nombre, descripcion, precio, precio_desde, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo")
     .eq("id_negocio", negocio.id)
     .eq("activo", true)
     .order("precio", { ascending: true })
     .returns<Servicio[]>();
+
+  // Fallback si la columna precio_desde aún no se ha ejecutado en Supabase
+  if (errorServicios && (errorServicios.code === "42703" || errorServicios.message?.includes("precio_desde"))) {
+    const { data: fallback } = await supabase
+      .from("servicios")
+      .select("id, nombre, descripcion, precio, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo")
+      .eq("id_negocio", negocio.id)
+      .eq("activo", true)
+      .order("precio", { ascending: true })
+      .returns<Servicio[]>();
+    servicios = fallback;
+  }
 
   const { data: personal } = await supabase
     .from("personal")

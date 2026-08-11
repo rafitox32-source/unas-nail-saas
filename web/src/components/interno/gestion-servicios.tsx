@@ -152,13 +152,29 @@ export function GestionServicios({
       es_por_encargo: valores.es_por_encargo,
     };
 
+    const columnasFallback =
+      "id, nombre, descripcion, precio, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo, activo";
+
     if (editandoId) {
-      const { data, error: errorGuardar } = await supabase
+      let { data, error: errorGuardar } = await supabase
         .from("servicios")
         .update(payload)
         .eq("id", editandoId)
         .select(columnas)
         .single<ServicioAdmin>();
+
+      if (errorGuardar && (errorGuardar.code === "42703" || errorGuardar.message?.includes("precio_desde"))) {
+        // Reintentar sin la columna precio_desde
+        const { precio_desde: _, ...payloadSinPrecioDesde } = payload;
+        const reintento = await supabase
+          .from("servicios")
+          .update(payloadSinPrecioDesde)
+          .eq("id", editandoId)
+          .select(columnasFallback)
+          .single<ServicioAdmin>();
+        data = reintento.data;
+        errorGuardar = reintento.error;
+      }
 
       if (errorGuardar) {
         setError(errorGuardar.message);
@@ -167,11 +183,22 @@ export function GestionServicios({
         setFormularioAbierto(false);
       }
     } else {
-      const { data, error: errorGuardar } = await supabase
+      let { data, error: errorGuardar } = await supabase
         .from("servicios")
         .insert({ ...payload, id_negocio: idNegocio })
         .select(columnas)
         .single<ServicioAdmin>();
+
+      if (errorGuardar && (errorGuardar.code === "42703" || errorGuardar.message?.includes("precio_desde"))) {
+        const { precio_desde: _, ...payloadSinPrecioDesde } = payload;
+        const reintento = await supabase
+          .from("servicios")
+          .insert({ ...payloadSinPrecioDesde, id_negocio: idNegocio })
+          .select(columnasFallback)
+          .single<ServicioAdmin>();
+        data = reintento.data;
+        errorGuardar = reintento.error;
+      }
 
       if (errorGuardar) {
         setError(errorGuardar.message);

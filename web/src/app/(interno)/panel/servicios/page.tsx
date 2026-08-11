@@ -23,12 +23,23 @@ export default async function PaginaServicios() {
     .order("creado_en", { ascending: true })
     .returns<Personal[]>();
 
-  const { data: servicios } = await supabase
+  let { data: servicios, error: errorServicios } = await supabase
     .from("servicios")
     .select("id, nombre, descripcion, precio, precio_desde, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo, activo")
     .eq("id_negocio", usuario!.id)
     .order("creado_en", { ascending: true })
     .returns<ServicioAdmin[]>();
+
+  // Fallback si la columna precio_desde aún no se ha ejecutado en Supabase
+  if (errorServicios && (errorServicios.code === "42703" || errorServicios.message?.includes("precio_desde"))) {
+    const { data: fallback } = await supabase
+      .from("servicios")
+      .select("id, nombre, descripcion, precio, duracion_minutos, monto_seña, categoria, id_empleado, ids_empleados, url_foto, dias_para_retoque, es_por_encargo, activo")
+      .eq("id_negocio", usuario!.id)
+      .order("creado_en", { ascending: true })
+      .returns<ServicioAdmin[]>();
+    servicios = fallback;
+  }
 
   const { data: fotos } = await supabase
     .from("fotos_galeria")
