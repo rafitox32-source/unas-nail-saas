@@ -16,6 +16,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { CampoConIcono } from "@/components/campo-con-icono";
+import { useTrampaFoco } from "@/components/publico/use-trampa-foco";
 import type { LargoUnas } from "@/lib/tipos";
 
 interface OpcionLargo {
@@ -64,6 +65,8 @@ export function ModalCotizarDiseno({
   const [error, setError] = useState<string | null>(null);
   const [enviadoExito, setEnviadoExito] = useState(false);
   const inputArchivoRef = useRef<HTMLInputElement>(null);
+  const refTarjetaModal = useRef<HTMLDivElement>(null);
+  useTrampaFoco(refTarjetaModal, alCerrar);
 
   function manejarSeleccionArchivo(e: React.ChangeEvent<HTMLInputElement>) {
     const archivo = e.target.files?.[0];
@@ -157,13 +160,15 @@ export function ModalCotizarDiseno({
   })();
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-modal-cotizar"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs"
-    >
-      <div className="animar-aparecer relative my-8 w-full max-w-lg rounded-3xl border border-borde bg-superficie p-6 shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs">
+      <div
+        ref={refTarjetaModal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-modal-cotizar"
+        tabIndex={-1}
+        className="animar-aparecer relative my-8 w-full max-w-lg rounded-3xl border border-borde bg-superficie p-6 shadow-2xl sm:p-8"
+      >
         <button
           type="button"
           onClick={alCerrar}
@@ -179,7 +184,10 @@ export function ModalCotizarDiseno({
               <CheckCircle2 className="h-9 w-9" />
             </div>
 
-            <h3 className="font-titulo mt-5 text-2xl font-semibold text-texto-primario">
+            <h3
+              id="titulo-modal-cotizar"
+              className="font-titulo mt-5 text-2xl font-semibold text-texto-primario"
+            >
               ¡Solicitud enviada con éxito!
             </h3>
 

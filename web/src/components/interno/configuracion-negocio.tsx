@@ -29,6 +29,12 @@ export function ConfiguracionNegocio({ negocio }: { negocio: Negocio }) {
   const [urlInstagram, setUrlInstagram] = useState(negocio.url_instagram ?? "");
   const [urlTiktok, setUrlTiktok] = useState(negocio.url_tiktok ?? "");
   const [urlFacebook, setUrlFacebook] = useState(negocio.url_facebook ?? "");
+  const [yapeNumero, setYapeNumero] = useState(negocio.yape_numero ?? "");
+  const [plinNumero, setPlinNumero] = useState(negocio.plin_numero ?? "");
+  const [titularPago, setTitularPago] = useState(negocio.titular_pago ?? "");
+  const [instruccionesEfectivo, setInstruccionesEfectivo] = useState(
+    negocio.instrucciones_efectivo ?? "",
+  );
 
   const [slugDisponible, setSlugDisponible] = useState<boolean | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -79,6 +85,10 @@ export function ConfiguracionNegocio({ negocio }: { negocio: Negocio }) {
         url_instagram: urlInstagram || null,
         url_tiktok: urlTiktok || null,
         url_facebook: urlFacebook || null,
+        yape_numero: yapeNumero.trim() || null,
+        plin_numero: plinNumero.trim() || null,
+        titular_pago: titularPago.trim() || null,
+        instrucciones_efectivo: instruccionesEfectivo.trim() || null,
       })
       .eq("id", negocio.id);
 
@@ -264,6 +274,54 @@ export function ConfiguracionNegocio({ negocio }: { negocio: Negocio }) {
           Se muestra a la clienta antes de confirmar una reserva.
         </span>
       </label>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-borde bg-fondo p-4">
+        <div>
+          <p className="text-sm font-semibold text-texto-primario">Instrucciones de pago</p>
+          <p className="mt-1 text-xs text-texto-secundario">
+            Se mostrarán según el método que elija la clienta. Si no publicas un dato de Yape o
+            Plin, le indicaremos que lo coordine por WhatsApp.
+          </p>
+        </div>
+        <label className="text-sm text-texto-secundario">
+          Número de Yape (opcional)
+          <input
+            type="tel"
+            value={yapeNumero}
+            onChange={(e) => setYapeNumero(e.target.value)}
+            placeholder="Ej.: 987 654 321"
+            className="mt-1 w-full rounded-xl border border-borde bg-superficie px-4 py-2.5 text-texto-primario transition-colors focus:border-rosado focus:outline-none"
+          />
+        </label>
+        <label className="text-sm text-texto-secundario">
+          Número de Plin (opcional)
+          <input
+            type="tel"
+            value={plinNumero}
+            onChange={(e) => setPlinNumero(e.target.value)}
+            placeholder="Ej.: 987 654 321"
+            className="mt-1 w-full rounded-xl border border-borde bg-superficie px-4 py-2.5 text-texto-primario transition-colors focus:border-rosado focus:outline-none"
+          />
+        </label>
+        <label className="text-sm text-texto-secundario">
+          Titular de Yape/Plin (opcional)
+          <input
+            value={titularPago}
+            onChange={(e) => setTitularPago(e.target.value)}
+            className="mt-1 w-full rounded-xl border border-borde bg-superficie px-4 py-2.5 text-texto-primario transition-colors focus:border-rosado focus:outline-none"
+          />
+        </label>
+        <label className="text-sm text-texto-secundario">
+          Instrucciones para efectivo (opcional)
+          <textarea
+            value={instruccionesEfectivo}
+            onChange={(e) => setInstruccionesEfectivo(e.target.value)}
+            placeholder="Ej.: Puedes pagar al finalizar la atención."
+            rows={2}
+            className="mt-1 w-full rounded-xl border border-borde bg-superficie px-4 py-2.5 text-texto-primario transition-colors focus:border-rosado focus:outline-none"
+          />
+        </label>
+      </div>
 
       <div className="text-sm text-texto-secundario">
         Redes sociales (opcional)

@@ -25,7 +25,7 @@ async function obtenerNegocio(slug: string) {
   const { data: negocio } = await supabase
     .from("usuarios_negocios")
     .select(
-      "id, nombre_negocio, nombre_completo, telefono, biografia, color_marca, slug_publico, url_avatar, politica_cancelacion, url_instagram, url_tiktok, url_facebook, tipo_negocio",
+      "id, nombre_negocio, nombre_completo, telefono, horario_atencion, biografia, color_marca, slug_publico, url_avatar, politica_cancelacion, url_instagram, url_tiktok, url_facebook, yape_numero, plin_numero, titular_pago, instrucciones_efectivo, tipo_negocio",
     )
     .eq("slug_publico", generarSlug(slug))
     .maybeSingle<Negocio>();
@@ -221,6 +221,13 @@ export default async function PaginaNegocio({
           personal={personal}
           idNegocio={negocio.id}
           nombreNegocio={negocio.nombre_negocio}
+          horarioAtencion={negocio.horario_atencion}
+          datosPago={{
+            yape_numero: negocio.yape_numero,
+            plin_numero: negocio.plin_numero,
+            titular_pago: negocio.titular_pago,
+            instrucciones_efectivo: negocio.instrucciones_efectivo,
+          }}
           urlWhatsapp={enlaceWhatsapp}
           politicaCancelacion={negocio.politica_cancelacion}
         />
@@ -269,8 +276,22 @@ export default async function PaginaNegocio({
         <SeccionResenas resenas={resenas} />
       </main>
 
+      {servicios.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-borde bg-superficie/95 p-3 backdrop-blur-sm sm:hidden">
+          <a
+            href="#servicios"
+            className="mx-auto flex min-h-11 max-w-md items-center justify-center rounded-full bg-rosado px-6 text-sm font-semibold uppercase tracking-wide text-white shadow-[0_6px_16px_rgba(147,80,96,0.35)]"
+          >
+            Ver servicios y reservar
+          </a>
+        </div>
+      )}
+
       {/* Footer / Contacto */}
-      <footer id="contacto" className="border-t border-borde bg-fondo px-6 py-10 text-center">
+      <footer
+        id="contacto"
+        className="border-t border-borde bg-fondo px-6 pb-24 pt-10 text-center sm:pb-10"
+      >
         <p className="font-titulo text-lg font-semibold text-texto-primario">
           {negocio.nombre_negocio}
         </p>

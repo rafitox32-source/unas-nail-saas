@@ -18,6 +18,7 @@ export interface Negocio {
   nombre_negocio: string;
   nombre_completo: string;
   telefono: string | null;
+  horario_atencion: HorarioAtencion;
   biografia: string | null;
   color_marca: string | null;
   slug_publico: string | null;
@@ -26,6 +27,10 @@ export interface Negocio {
   url_instagram: string | null;
   url_tiktok: string | null;
   url_facebook: string | null;
+  yape_numero: string | null;
+  plin_numero: string | null;
+  titular_pago: string | null;
+  instrucciones_efectivo: string | null;
   tipo_negocio: TipoNegocio;
 }
 
@@ -115,6 +120,13 @@ export interface RangoOcupado {
   inicio: string;
   fin: string;
 }
+
+export interface HorarioAtencionDia {
+  desde: string;
+  hasta: string;
+}
+
+export type HorarioAtencion = (HorarioAtencionDia | null)[];
 
 export interface CitaAgenda {
   id: string;

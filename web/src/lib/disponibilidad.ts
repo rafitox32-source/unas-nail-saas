@@ -1,7 +1,5 @@
-import type { RangoOcupado } from "@/lib/tipos";
+import type { HorarioAtencion, RangoOcupado } from "@/lib/tipos";
 
-export const HORA_APERTURA_MIN = 9 * 60;
-export const HORA_CIERRE_MIN = 20 * 60;
 export const PASO_MINUTOS = 30;
 
 export function hoyISO() {
@@ -18,14 +16,26 @@ export function generarHorariosDisponibles(
   fecha: string,
   duracionMinutos: number,
   horariosOcupados: RangoOcupado[],
+  horarioAtencion: HorarioAtencion | null | undefined,
 ) {
   const disponibles: string[] = [];
   const ahora = new Date();
   const esHoy = fecha === hoyISO();
+  const fechaLocal = new Date(`${fecha}T00:00:00`);
+  const horarioDia = horarioAtencion?.[fechaLocal.getDay()];
+  if (!horarioDia || Number.isNaN(fechaLocal.getTime()) || duracionMinutos <= 0) {
+    return disponibles;
+  }
+
+  const minutosDesde = convertirHoraAMinutos(horarioDia.desde);
+  const minutosHasta = convertirHoraAMinutos(horarioDia.hasta);
+  if (minutosDesde === null || minutosHasta === null || minutosHasta <= minutosDesde) {
+    return disponibles;
+  }
 
   for (
-    let minutos = HORA_APERTURA_MIN;
-    minutos + duracionMinutos <= HORA_CIERRE_MIN;
+    let minutos = minutosDesde;
+    minutos + duracionMinutos <= minutosHasta;
     minutos += PASO_MINUTOS
   ) {
     const horaTexto = `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
@@ -44,4 +54,10 @@ export function generarHorariosDisponibles(
   }
 
   return disponibles;
+}
+
+function convertirHoraAMinutos(hora: string) {
+  const coincidencia = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hora);
+  if (!coincidencia) return null;
+  return Number(coincidencia[1]) * 60 + Number(coincidencia[2]);
 }

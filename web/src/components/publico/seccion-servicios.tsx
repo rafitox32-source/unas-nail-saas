@@ -9,7 +9,8 @@ import { ModalReserva } from "@/components/publico/modal-reserva";
 import { ModalReservaCombo } from "@/components/publico/modal-reserva-combo";
 import { ModalCotizarDiseno } from "@/components/publico/modal-cotizar-diseno";
 import { formateadorPrecio } from "@/lib/formato";
-import type { Servicio, Personal, CategoriaServicio } from "@/lib/tipos";
+import type { DatosPagoNegocio } from "@/lib/instrucciones-pago";
+import type { HorarioAtencion, Servicio, Personal, CategoriaServicio } from "@/lib/tipos";
 
 
 const ORDEN_CATEGORIAS: CategoriaServicio[] = [
@@ -50,6 +51,8 @@ export function SeccionServicios({
   personal,
   idNegocio,
   nombreNegocio,
+  horarioAtencion,
+  datosPago,
   urlWhatsapp,
   politicaCancelacion,
 }: {
@@ -57,6 +60,8 @@ export function SeccionServicios({
   personal: Personal[];
   idNegocio: string;
   nombreNegocio: string;
+  horarioAtencion: HorarioAtencion;
+  datosPago: DatosPagoNegocio;
   urlWhatsapp: string | null;
   politicaCancelacion: string | null;
 }) {
@@ -293,6 +298,8 @@ export function SeccionServicios({
           personal={personal}
           idNegocio={idNegocio}
           nombreNegocio={nombreNegocio}
+          horarioAtencion={horarioAtencion}
+          datosPago={datosPago}
           urlWhatsapp={urlWhatsapp}
           politicaCancelacion={politicaCancelacion}
           alCerrar={() => setServicioSeleccionado(null)}
@@ -340,6 +347,8 @@ export function SeccionServicios({
           personal={personal}
           idNegocio={idNegocio}
           nombreNegocio={nombreNegocio}
+          horarioAtencion={horarioAtencion}
+          datosPago={datosPago}
           urlWhatsapp={urlWhatsapp}
           politicaCancelacion={politicaCancelacion}
           alCerrar={() => {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   X,
+  AlertCircle,
   User,
   Phone,
   Tag,
@@ -13,6 +14,7 @@ import {
   Info,
   Wallet,
   MessageSquareText,
+  RefreshCw,
   Package,
 } from "lucide-react";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
@@ -21,15 +23,26 @@ import { CalendarioDisponibilidad } from "@/components/publico/calendario-dispon
 import { formateadorPrecio } from "@/lib/formato";
 import { generarHorariosDisponibles, hoyISO } from "@/lib/disponibilidad";
 import { ETIQUETA_METODO_PAGO, ICONO_METODO_PAGO, CLASES_METODO_PAGO } from "@/lib/metodo-pago";
-import type { Servicio, RangoOcupado, MetodoPago, Personal } from "@/lib/tipos";
+import { obtenerInstruccionesPago } from "@/lib/instrucciones-pago";
+import type { DatosPagoNegocio } from "@/lib/instrucciones-pago";
+import type { HorarioAtencion, Servicio, RangoOcupado, MetodoPago, Personal } from "@/lib/tipos";
+import { useTrampaFoco } from "@/components/publico/use-trampa-foco";
 
 const METODOS_PAGO: MetodoPago[] = ["yape", "plin", "efectivo"];
+const FORMATEADOR_FECHA = new Intl.DateTimeFormat("es-PE", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
 
 export function ModalReserva({
   servicio,
   personal,
   idNegocio,
   nombreNegocio,
+  horarioAtencion,
+  datosPago,
   urlWhatsapp,
   politicaCancelacion,
   alCerrar,
@@ -38,10 +51,14 @@ export function ModalReserva({
   personal: Personal[];
   idNegocio: string;
   nombreNegocio: string;
+  horarioAtencion: HorarioAtencion;
+  datosPago: DatosPagoNegocio;
   urlWhatsapp: string | null;
   politicaCancelacion: string | null;
   alCerrar: () => void;
 }) {
+  const refTarjetaModal = useRef<HTMLDivElement>(null);
+  useTrampaFoco(refTarjetaModal, alCerrar);
   const esPorEncargo = servicio.es_por_encargo;
   const empleadosDelServicio = personal.filter((p) => servicio.ids_empleados.includes(p.id));
   const requiereElegirProfesional = empleadosDelServicio.length > 1;
@@ -56,6 +73,8 @@ export function ModalReserva({
   const [hora, setHora] = useState("");
   const [horariosOcupados, setHorariosOcupados] = useState<RangoOcupado[]>([]);
   const [cargandoHorarios, setCargandoHorarios] = useState(false);
+  const [errorHorarios, setErrorHorarios] = useState(false);
+  const [intentoHorarios, setIntentoHorarios] = useState(0);
   const [codigoPromocional, setCodigoPromocional] = useState("");
   const [promoValidada, setPromoValidada] = useState<{
     tipo_descuento: "porcentaje" | "monto_fijo";
@@ -69,9 +88,11 @@ export function ModalReserva({
     "profesional" | "hora" | "metodoPago" | null
   >(null);
   const refProfesional = useRef<HTMLDivElement>(null);
+  const refCalendario = useRef<HTMLDivElement>(null);
   const refHorario = useRef<HTMLDivElement>(null);
   const refMetodoPago = useRef<HTMLDivElement>(null);
   const [resultado, setResultado] = useState<{
+    token: string;
     monto_seña: number;
     monto_total: number;
     descuento_aplicado: number;
@@ -83,21 +104,32 @@ export function ModalReserva({
     const supabase = crearClienteNavegador();
     setCargandoHorarios(true);
     setHora("");
-    supabase
-      .rpc("horarios_ocupados", {
+    Promise.resolve(
+      supabase.rpc("horarios_ocupados", {
         p_id_negocio: idNegocio,
         p_fecha: fecha,
         p_id_empleado: idEmpleadoSeleccionado || null,
-      })
-      .then(({ data }) => {
+      }),
+    )
+      .then(({ data, error }) => {
         if (cancelado) return;
-        setHorariosOcupados(data ?? []);
+        if (error) {
+          setErrorHorarios(true);
+        } else {
+          setHorariosOcupados(data ?? []);
+          setErrorHorarios(false);
+        }
+        setCargandoHorarios(false);
+      })
+      .catch(() => {
+        if (cancelado) return;
+        setErrorHorarios(true);
         setCargandoHorarios(false);
       });
     return () => {
       cancelado = true;
     };
-  }, [fecha, idNegocio, idEmpleadoSeleccionado]);
+  }, [fecha, idNegocio, idEmpleadoSeleccionado, intentoHorarios, esPorEncargo]);
 
   useEffect(() => {
     const codigo = codigoPromocional.trim();
@@ -135,6 +167,7 @@ export function ModalReserva({
     fecha,
     servicio.duracion_minutos,
     horariosOcupados,
+    horarioAtencion,
   );
 
   const precioConDescuento = (() => {
@@ -180,7 +213,7 @@ export function ModalReserva({
 
     const supabase = crearClienteNavegador();
     const { data, error: errorRpc } = await supabase
-      .rpc("crear_apartado", {
+      .rpc("crear_apartado_con_consulta", {
         p_id_negocio: idNegocio,
         p_id_servicio: servicio.id,
         p_nombre_clienta: nombre,
@@ -200,7 +233,14 @@ export function ModalReserva({
       return;
     }
 
-    setResultado(data as { monto_seña: number; monto_total: number; descuento_aplicado: number });
+    setResultado(
+      data as {
+        token: string;
+        monto_seña: number;
+        monto_total: number;
+        descuento_aplicado: number;
+      },
+    );
 
     fetch("/api/notificaciones/nueva-reserva", {
       method: "POST",
@@ -218,14 +258,28 @@ export function ModalReserva({
   const numPasoMetodoPago = esPorEncargo ? numPasoFecha + 1 : numPasoHorario + 1;
 
   const esEfectivo = metodoPago === "efectivo";
+  const instruccionesPago = metodoPago ? obtenerInstruccionesPago(metodoPago, datosPago) : null;
   const requiereComprobante = resultado != null && resultado.monto_seña > 0 && !esEfectivo;
+  const nombreProfesional =
+    personal.find((persona) => persona.id === idEmpleadoSeleccionado)?.nombre ?? null;
+  const urlConsulta =
+    resultado && typeof window !== "undefined"
+      ? `${window.location.origin}/reserva/${resultado.token}`
+      : null;
 
   const urlWhatsappConfirmacion =
     resultado && urlWhatsapp
       ? requiereComprobante
-        ? `${urlWhatsapp}%0AServicio: ${encodeURIComponent(servicio.nombre)}%0AFecha: ${fecha} ${hora}%0AAdjunto el comprobante del abono (${formateadorPrecio.format(resultado.monto_seña)}).`
-        : `${urlWhatsapp}%0AServicio: ${encodeURIComponent(servicio.nombre)}%0AFecha: ${fecha} ${hora}%0AConfirmo mi cita${esEfectivo ? ", pago en efectivo" : ""}.`
+        ? `${urlWhatsapp}%0AServicio: ${encodeURIComponent(servicio.nombre)}%0AFecha: ${fecha}${esPorEncargo ? "" : ` ${hora}`}%0AAdjunto el comprobante del abono (${formateadorPrecio.format(resultado.monto_seña)}).%0AConsulta privada: ${encodeURIComponent(urlConsulta ?? "")}`
+        : `${urlWhatsapp}%0AServicio: ${encodeURIComponent(servicio.nombre)}%0AFecha: ${fecha}${esPorEncargo ? "" : ` ${hora}`}%0AConfirmo mi cita${esEfectivo ? ", pago en efectivo" : ""}.%0AConsulta privada: ${encodeURIComponent(urlConsulta ?? "")}`
       : urlWhatsapp;
+  const urlWhatsappSinTurnos = urlWhatsapp
+    ? `${urlWhatsapp}%0A${encodeURIComponent(
+        `No encuentro un horario disponible para ${servicio.nombre} el ${FORMATEADOR_FECHA.format(
+          new Date(`${fecha}T00:00:00`),
+        )}. ¿Me ayudan a coordinar?`,
+      )}`
+    : null;
 
   return (
     <div
@@ -233,20 +287,94 @@ export function ModalReserva({
       onClick={alCerrar}
     >
       <div
+        ref={refTarjetaModal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-reserva"
+        tabIndex={-1}
         className="animar-hoja-modal max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-superficie p-6 shadow-2xl sm:animar-tarjeta-modal sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {resultado ? (
           <div className="animar-aparecer text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-exito" strokeWidth={1.5} />
-            <h3 className="font-titulo mt-3 text-2xl font-semibold text-texto-primario">
-              ¡Cita reservada!
+            <h3
+              id="titulo-reserva"
+              className="font-titulo mt-3 text-2xl font-semibold text-texto-primario"
+            >
+              {esPorEncargo ? "¡Pedido registrado!" : "¡Cita reservada!"}
             </h3>
+            <dl className="mt-5 space-y-2 rounded-2xl border border-borde bg-fondo p-4 text-left text-sm">
+              <div>
+                <dt className="text-xs text-texto-secundario">
+                  {esPorEncargo ? "Pedido" : "Servicio"}
+                </dt>
+                <dd className="font-semibold text-texto-primario">{servicio.nombre}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-texto-secundario">
+                  {esPorEncargo ? "Fecha solicitada" : "Día"}
+                </dt>
+                <dd className="font-semibold capitalize text-texto-primario">
+                  {FORMATEADOR_FECHA.format(new Date(`${fecha}T00:00:00`))}
+                </dd>
+              </div>
+              {!esPorEncargo && hora && (
+                <div>
+                  <dt className="text-xs text-texto-secundario">Hora</dt>
+                  <dd className="font-semibold text-texto-primario">{hora}</dd>
+                </div>
+              )}
+              {nombreProfesional && (
+                <div>
+                  <dt className="text-xs text-texto-secundario">Profesional</dt>
+                  <dd className="font-semibold text-texto-primario">{nombreProfesional}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-xs text-texto-secundario">Método de pago</dt>
+                <dd className="font-semibold text-texto-primario">
+                  {ETIQUETA_METODO_PAGO[metodoPago as MetodoPago]}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-borde pt-2">
+                <dt className="text-texto-secundario">Total</dt>
+                <dd className="shrink-0 font-semibold text-texto-primario">
+                  {formateadorPrecio.format(resultado.monto_total)}
+                </dd>
+              </div>
+              {resultado.monto_seña > 0 && (
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-texto-secundario">Abono</dt>
+                  <dd className="shrink-0 font-semibold text-texto-primario">
+                    {formateadorPrecio.format(resultado.monto_seña)}
+                  </dd>
+                </div>
+              )}
+            </dl>
             {resultado.descuento_aplicado > 0 && (
               <p className="mt-2 text-sm font-semibold text-exito">
                 Código aplicado: −{formateadorPrecio.format(resultado.descuento_aplicado)} · Nuevo
                 total {formateadorPrecio.format(resultado.monto_total)}
               </p>
+            )}
+            {instruccionesPago && (
+              <div className="mt-4 rounded-xl bg-dorado-suave p-4 text-left">
+                <p className="text-sm font-semibold text-texto-primario">
+                  Cómo pagar con {instruccionesPago.metodo}
+                </p>
+                <p className="mt-1 text-sm text-texto-primario">{instruccionesPago.detalle}</p>
+                {instruccionesPago.destino && (
+                  <p className="mt-2 break-words text-lg font-bold text-texto-primario">
+                    {instruccionesPago.destino}
+                  </p>
+                )}
+                {instruccionesPago.titular && (
+                  <p className="mt-1 text-xs text-texto-primario">
+                    Titular: {instruccionesPago.titular}
+                  </p>
+                )}
+              </div>
             )}
             <p className="mt-3 text-sm text-texto-secundario">
               {resultado.monto_seña > 0 ? (
@@ -281,6 +409,12 @@ export function ModalReserva({
                 {requiereComprobante ? "Enviar comprobante por WhatsApp" : "Avisar por WhatsApp"}
               </a>
             )}
+            <a
+              href={urlConsulta ?? `/reserva/${resultado.token}`}
+              className="mt-3 block w-full rounded-full border border-borde py-3 text-sm font-semibold text-texto-primario transition-colors hover:bg-fondo"
+            >
+              Consultar los detalles de mi reserva
+            </a>
             <button
               type="button"
               onClick={alCerrar}
@@ -293,7 +427,10 @@ export function ModalReserva({
           <>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate font-titulo text-xl font-semibold text-texto-primario">
+                <h3
+                  id="titulo-reserva"
+                  className="truncate font-titulo text-xl font-semibold text-texto-primario"
+                >
                   {servicio.nombre}
                 </h3>
                 <p className="text-sm text-texto-secundario">
@@ -432,11 +569,15 @@ export function ModalReserva({
                       </span>
                       Elegí el día
                     </p>
-                    <div className="mt-2 rounded-xl border border-borde bg-fondo p-3 pl-3">
+                    <div
+                      ref={refCalendario}
+                      className="mt-2 rounded-xl border border-borde bg-fondo p-3 pl-3"
+                    >
                       <CalendarioDisponibilidad
                         idNegocio={idNegocio}
                         idEmpleado={idEmpleadoSeleccionado || null}
                         duracionMinutos={servicio.duracion_minutos}
+                        horarioAtencion={horarioAtencion}
                         fechaSeleccionada={fecha}
                         onSeleccionar={setFecha}
                       />
@@ -460,10 +601,50 @@ export function ModalReserva({
                         <p className="mt-2 flex items-center gap-1.5 text-xs text-texto-secundario">
                           <Loader2 className="h-3 w-3 animate-spin" /> Consultando disponibilidad…
                         </p>
+                      ) : errorHorarios ? (
+                        <div role="alert" className="mt-2 rounded-xl bg-alerta-suave p-3 text-sm text-alerta">
+                          <p className="flex items-center gap-1.5 font-semibold">
+                            <AlertCircle className="h-4 w-4 shrink-0" />
+                            No pudimos consultar los horarios. No sabemos cuáles están libres.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setIntentoHorarios((actual) => actual + 1)}
+                            className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-alerta px-4 py-2 font-semibold"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Reintentar
+                          </button>
+                        </div>
                       ) : horariosDisponibles.length === 0 ? (
-                        <p className="mt-2 text-xs text-alerta">
-                          No quedan turnos disponibles ese día, probá con otra fecha.
-                        </p>
+                        <div
+                          role="status"
+                          className="mt-2 rounded-xl bg-alerta-suave p-3 text-sm text-alerta"
+                        >
+                          <p>No quedan turnos disponibles ese día. Prueba otra fecha o consulta al negocio.</p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                refCalendario.current?.scrollIntoView({
+                                  behavior: "smooth",
+                                  block: "center",
+                                })
+                              }
+                              className="inline-flex min-h-10 items-center rounded-full border border-alerta px-4 py-2 font-semibold"
+                            >
+                              Elegir otra fecha
+                            </button>
+                            {urlWhatsappSinTurnos && (
+                              <a
+                                href={urlWhatsappSinTurnos}
+                                className="inline-flex min-h-10 items-center rounded-full bg-alerta-boton px-4 py-2 font-semibold text-white"
+                              >
+                                Consultar por WhatsApp
+                              </a>
+                            )}
+                          </div>
+                        </div>
                       ) : (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {horariosDisponibles.map((horaDisponible) => (

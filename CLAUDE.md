@@ -1226,6 +1226,36 @@ Este archivo es el checkpoint del proyecto. Antes de tocar algo, leer la secció
       - **Carta pública y modales**: `tarjeta-servicio.tsx` muestra la
         etiqueta estilizada `DESDE S/ XX.00`, y tanto `modal-reserva.tsx`
         como `modal-reserva-combo.tsx` respetan el indicador.
+- [x] **Alternativas cuando no quedan horarios**: en la reserva simple y
+      combinada, el mensaje de día lleno ahora ofrece volver directamente
+      al selector de fecha y, cuando el negocio tiene WhatsApp, consultar
+      disponibilidad con el servicio y la fecha ya incluidos.
+- [x] **Consulta privada de reservas e instrucciones de pago**: la
+      confirmación incluye un enlace privado de solo lectura para revisar
+      estado, servicios, fecha, profesionales y montos; los cambios o
+      cancelaciones se siguen coordinando por WhatsApp (sin editar la cita
+      desde el enlace). En "Mi negocio" se configuran por separado los datos
+      de Yape y Plin, el titular común y las instrucciones para efectivo;
+      se muestran en la confirmación y en la consulta privada según el
+      método elegido. Los enlaces usan un UUID aleatorio como token; la
+      tabla privada no tiene acceso directo para `anon`/`authenticated` y
+      toda lectura se limita a ese token mediante una RPC `security definer`.
+      Migración `supabase/experiencia_consulta_reservas.sql` aplicada en
+      producción tras validar las firmas actuales de las RPC de reserva;
+      verificado que la tabla tiene RLS, `anon` no puede leerla directamente,
+      las tres RPC están ejecutables por `anon` y un token inexistente no
+      devuelve datos. La consulta privada se probó con una reserva temporal
+      real y mostró estado, servicio, profesional, fecha, método de pago,
+      montos e instrucciones; después se borraron el enlace, la cita y la
+      clienta de prueba, verificando cero filas restantes.
+- [x] **Disponibilidad según el horario real del negocio**: la carta pública
+      ahora consulta `horario_atencion` y genera días/turnos según la
+      apertura, cierre y días laborables configurados, tanto en reserva
+      simple como combinada; el calendario mensual usa la misma regla. Se
+      detectó al probar en producción que el calendario ofrecía las 09:00
+      de un sábado aunque la RPC solo acepta reservas desde las 10:00.
+      Verificado el flujo exitoso a las 10:00 y limpiados sus datos de
+      prueba, además de asegurar que un día cerrado no ofrezca turnos.
 
 ## Decisiones y trampas (leer antes de tocar auth o RPCs)
 
@@ -1966,9 +1996,25 @@ página al array `paginas`, actualizar el índice (página 2), la lista de
   solo turno" —, recibe `p_items jsonb` con `[{id_servicio,
   id_empleado}, ...]`, crea todas las filas de `citas_apartados` del
   grupo de forma atómica bajo un `id_grupo_reserva` compartido),
+  `crear_apartado_con_consulta`, `crear_apartado_multiple_con_consulta`
+  (envoltorios transaccionales que generan el token de consulta) y
+  `detalle_reserva_publica(token)` (devuelve solo los campos necesarios
+  para la página privada; ver `supabase/experiencia_consulta_reservas.sql`),
   `slug_disponible`, `validar_codigo_promocional`,
   `usuario_disponible` (chequeo en vivo del nombre de usuario de login,
   mismo patrón que `slug_disponible`).
+- **Datos públicos para pagar**: `usuarios_negocios.yape_numero`,
+  `plin_numero`, `titular_pago` e `instrucciones_efectivo` se configuran
+  desde `/panel` y son visibles en la carta/consulta de reservas para que
+  las clientas puedan pagar; no almacenar aquí credenciales bancarias ni
+  información de acceso.
+- **`enlaces_consulta_reserva`** (`supabase/experiencia_consulta_reservas.sql`):
+  token UUID impredecible y relación con la primera cita del grupo (si es
+  una reserva combinada, la RPC consulta todas las filas del mismo
+  `id_grupo_reserva`). RLS activa y sin grants directos a `anon`/
+  `authenticated`; lectura pública únicamente por `detalle_reserva_publica`
+  con el token como credencial de acceso. Cambios/cancelaciones no se
+  hacen por esta página, solo vía WhatsApp.
 - **`usuarios_negocios.usuario`**: columna única, es el nombre de
   usuario de login (no confundir con `slug_publico`, que es la URL pública
   — pueden ser distintos). Ver trampa #23 y la entrada de Progreso sobre
@@ -2001,6 +2047,8 @@ página al array `paginas`, actualizar el índice (página 2), la lista de
   no guardado.
 - **Frontend** (`web/`, Next.js 16 App Router + Tailwind v4):
   - `(publico)/[slug]` — carta pública por negocio
+  - `(publico)/reserva/[token]` — consulta privada de una reserva; dinámica
+    y con `noindex` para evitar almacenar/enumerar enlaces de acceso
   - `(auth)/registro`, `(auth)/ingresar` — alta y login
   - `(interno)/panel`, `/panel/servicios`, `/panel/agenda`, `/panel/clientas`,
     `/panel/clientas/[id]`, `/panel/inventario`, `/panel/recibo/[id]`,
@@ -2025,7 +2073,8 @@ página al array `paginas`, actualizar el índice (página 2), la lista de
     `gestion-servicios.tsx` en `/panel/servicios` (mismo patrón: sin ruta ni
     ítem de nav nuevo, ver trampa #8)
   - `src/components/interno/configuracion-negocio.tsx` — nombre, teléfono,
-    biografía, color de marca y logo, se renderiza en `/panel` (Inicio) en
+    biografía, color de marca, logo e instrucciones de pago Yape/Plin/
+    efectivo, se renderiza en `/panel` (Inicio) en
     vez de la vieja tarjeta estática de "Negocio". El color se aplica en
     la carta pública pisando `--color-rosado` en un wrapper de
     `[slug]/page.tsx` (Tailwind v4 ya usa esa variable en sus clases, no
@@ -2039,8 +2088,8 @@ página al array `paginas`, actualizar el índice (página 2), la lista de
     dinámico por sesión, ver Progreso y trampa #25. `public/icono-app.svg`
     + `icono-app-{180,192,512}.png` son el ícono genérico de respaldo
     cuando la dueña del negocio no subió logo propio.
-  - `src/lib/disponibilidad.ts` — `generarHorariosDisponibles()` y
-    constantes de horario de atención, compartido entre
+  - `src/lib/disponibilidad.ts` — `generarHorariosDisponibles()` usa el
+    horario de atención semanal del negocio y se comparte entre
     `calendario-disponibilidad.tsx` (calendario del mes) y el selector de
     horario dentro de `modal-reserva.tsx` (mismo modal, dos vistas).
   - `src/components/publico/calendario-disponibilidad.tsx` — calendario
@@ -2090,6 +2139,9 @@ página al array `paginas`, actualizar el índice (página 2), la lista de
     plataforma (`WHATSAPP_SOPORTE`, hoy `+51912382709`) y
     `urlWhatsappSoporte()`. No confundir con el teléfono de cada
     negocio registrado, que es el suyo propio.
+  - `src/lib/instrucciones-pago.ts` — presenta el dato de pago y el texto
+    de ayuda según el método elegido (Yape, Plin o efectivo), compartido
+    por la confirmación y `/reserva/[token]`.
   - `src/lib/csv.ts` — `descargarCSV()`, exportación genérica usada por
     Clientas y Agenda (ver Progreso, "Fase 1 de auditoría premium").
   - `(publico)/terminos`, `(publico)/privacidad` — páginas legales
